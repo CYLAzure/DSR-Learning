@@ -32,6 +32,8 @@ button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .primary{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:700}
 
+.tools{display:flex;gap:8px;margin-left:auto}
+@media (max-width:480px){.tools button{padding:6px 8px;font-size:13px}}
 #start{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{font-weight:700;margin-bottom:8px;padding:0}
@@ -96,7 +98,7 @@ svg text{font-family:var(--f-code);font-weight:700;text-anchor:middle;dominant-b
 <div class="wrap">
 <header>
   <h1><small>DSR P2 ・ TUUF 打法</small>聖杖隕石站位練習</h1>
-  <button id="back" hidden>換職能／模式</button>
+  <div class="tools"><button type="button" id="skip" hidden>換一題</button><button type="button" id="back" hidden>換職能／模式</button></div>
 </header>
 
 <form id="start">
@@ -231,9 +233,11 @@ $('start').addEventListener('change',e=>{if(e.target.name==='role')role=e.target
 $('start').addEventListener('submit',e=>{
   e.preventDefault();if(!role)return;
   try{localStorage.setItem('dsr-pick',JSON.stringify({role,mode}));}catch(e){}
-  $('start').hidden=true;$('quiz').hidden=false;$('back').hidden=false;newQuestion();
+  $('start').hidden=true;$('quiz').hidden=false;$('back').hidden=$('skip').hidden=false;newQuestion();
 });
-$('back').addEventListener('click',()=>{$('start').hidden=false;$('quiz').hidden=true;$('back').hidden=true;syncStart();});
+$('back').addEventListener('click',()=>{$('start').hidden=false;$('quiz').hidden=true;$('back').hidden=$('skip').hidden=true;syncStart();});
+
+$('skip').addEventListener('click',()=>newQuestion(true));
 
 /* drawing */
 const xy=(r,deg)=>[+(r*Math.sin(deg*Math.PI/180)).toFixed(2),+(-r*Math.cos(deg*Math.PI/180)).toFixed(2)];
@@ -272,8 +276,9 @@ function party(){
 }
 
 /* flow */
-function newQuestion(){
-  const pool=markPool(role,mode);
+function newQuestion(skip){
+  /* 換一題 always gives a different meteor pair from the one on screen */
+  const pool=markPool(role,mode).filter(p=>!skip||p.join()!==S.marked.join());
   const marked=pool[rand(pool.length,Math.random)];
   const {pos,moves}=swapFor(marked);
   const pat=PATTERNS[rand(PATTERNS.length,Math.random)];
